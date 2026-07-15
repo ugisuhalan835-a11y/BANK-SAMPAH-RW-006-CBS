@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Warga - Bank Sampah</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #eef2f7; }
+        .card-custom { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .header-custom { background: #1565c0; color: white; border-radius: 15px 15px 0 0; }
+    </style>
+</head>
+<body>
+
+<div class="container my-5" style="max-width: 600px;">
+    <div class="card card-custom">
+        <div class="card-header header-custom p-4 text-center">
+            <h3 class="mb-1">Portal Tabungan Warga</h3>
+            <p class="mb-0 text-white-50">Cek Tabungan Sampah Anda di Sini</p>
+        </div>
+        <div class="card-body p-4">
+            
+            <div class="input-group mb-4">
+                <input type="text" class="form-control" id="searchNama" placeholder="Ketik nama Anda (contoh: Ahmad)...">
+                <button class="btn btn-primary fw-bold" onclick="cariDataWarga()">Cari Data</button>
+            </div>
+
+            <!-- Hasil Pencarian -->
+            <div id="hasilPencarian" class="d-none">
+                <div class="row text-center mb-4">
+                    <div class="col-6">
+                        <div class="p-3 bg-white rounded shadow-sm">
+                            <span class="text-secondary small">Total Sampah Terkumpul</span>
+                            <h3 class="text-primary fw-bold mb-0 mt-1" id="totalBerat">0 Kg</h3>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-white rounded shadow-sm">
+                            <span class="text-secondary small">Total Saldo (Rp)</span>
+                            <h3 class="text-success fw-bold mb-0 mt-1" id="totalUang">Rp 0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold mb-3 text-secondary">Riwayat Setor Anda:</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped bg-white rounded">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Berat</th>
+                                <th>Uang</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelRiwayat">
+                            <!-- Riwayat akan diisi otomatis lewat Javascript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="errorMsg" class="alert alert-warning d-none text-center">
+                Nama tidak ditemukan. Silakan hubungi pengurus RT.
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const urlExcel = "MASUKKAN_URL_WEB_APP_GOOGLE_SCRIPT_ANDA";
+
+    function cariDataWarga() {
+        const namaDicari = document.getElementById('searchNama').value.trim().toLowerCase();
+        const hasilDiv = document.getElementById('hasilPencarian');
+        const errorDiv = document.getElementById('errorMsg');
+        
+        if (!namaDicari) return alert("Silakan ketik nama terlebih dahulu!");
+
+        // Mengambil data real-time langsung dari Google Sheets
+        fetch(urlExcel)
+            .then(res => res.json())
+            .then(data => {
+                // Filter data berdasarkan nama warga
+                const riwayat = data.filter(row => row.warga.toLowerCase().includes(namaDicari));
+
+                if (riwayat.length === 0) {
+                    hasilDiv.classList.add('d-none');
+                    errorDiv.classList.remove('d-none');
+                    return;
+                }
+
+                errorDiv.classList.add('d-none');
+                hasilDiv.classList.remove('d-none');
+
+                // Hitung Akumulasi Total
+                let totalBerat = 0;
+                let totalUang = 0;
+                let tabelHtml = "";
+
+                riwayat.forEach(row => {
+                    totalBerat += parseFloat(row.berat);
+                    totalUang += parseFloat(row.totalUang);
+                    tabelHtml += `<tr>
+                        <td>${row.tanggal}</td>
+                        <td>${row.berat} Kg</td>
+                        <td>Rp ${row.totalUang.toLocaleString('id-ID')}</td>
+                    </tr>`;
+                });
+
+                document.getElementById('totalBerat').innerText = totalBerat.toFixed(1) + " Kg";
+                document.getElementById('totalUang').innerText = "Rp " + totalUang.toLocaleString('id-ID');
+                document.getElementById('tabelRiwayat').innerHTML = tabelHtml;
+            });
+    }
+</script>
+</body>
+</html>

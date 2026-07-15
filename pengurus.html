@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pengurus - Bank Sampah</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f0f4f1; }
+        .card-custom { border-radius: 15px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .header-custom { background: #2e7d32; color: white; border-radius: 15px 15px 0 0; }
+    </style>
+</head>
+<body>
+
+<div class="container my-5" style="max-width: 600px;">
+    <div class="card card-custom">
+        <div class="card-header header-custom p-4 text-center">
+            <h3 class="mb-1">Portal Pengurus</h3>
+            <p class="mb-0 text-white-50">Input Hasil Timbangan Sampah Warga</p>
+        </div>
+        <div class="card-body p-4">
+            <form id="formPenimbangan">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Nama Lengkap Warga</label>
+                    <input type="text" class="form-control" id="namaWarga" placeholder="Contoh: Ahmad Subarjo" required>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">RT / RW</label>
+                        <input type="text" class="form-control" id="rtrw" placeholder="01/04" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Jenis Sampah</label>
+                        <select class="form-select" id="kategori" onchange="hitungHarga()">
+                            <option value="3500">Plastik (Rp3.500/kg)</option>
+                            <option value="2000">Kertas/Kardus (Rp2.000/kg)</option>
+                            <option value="5000">Logam (Rp5.000/kg)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Berat Sampah (Kg)</label>
+                    <div class="input-group">
+                        <input type="number" step="0.1" class="form-control" id="berat" placeholder="0.0" oninput="hitungHarga()" required>
+                        <span class="input-group-text">Kg</span>
+                    </div>
+                </div>
+
+                <div class="p-3 mb-4 bg-light rounded text-center">
+                    <span class="text-secondary d-block mb-1">Total Pendapatan Warga</span>
+                    <h2 class="text-success fw-bold mb-0" id="tampilUang">Rp 0</h2>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-3 fw-bold" id="btnKirim">
+                    Kirim & Masukkan ke Excel
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const urlExcel = "MASUKKAN_URL_WEB_APP_GOOGLE_SCRIPT_ANDA";
+
+    function hitungHarga() {
+        const harga = parseFloat(document.getElementById('kategori').value);
+        const berat = parseFloat(document.getElementById('berat').value) || 0;
+        const total = harga * berat;
+        document.getElementById('tampilUang').innerText = "Rp " + total.toLocaleString('id-ID');
+        return total;
+    }
+
+    document.getElementById('formPenimbangan').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnKirim');
+        btn.disabled = true;
+        btn.innerText = "Mengirim data...";
+
+        const data = {
+            warga: document.getElementById('namaWarga').value,
+            rtrw: document.getElementById('rtrw').value,
+            berat: document.getElementById('berat').value,
+            totalUang: hitungHarga(),
+            tanggal: new Date().toLocaleDateString('id-ID')
+        };
+
+        fetch(urlExcel, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        }).then(() => {
+            alert("Data timbangan berhasil dikirim!");
+            document.getElementById('formPenimbangan').reset();
+            document.getElementById('tampilUang').innerText = "Rp 0";
+            btn.disabled = false;
+            btn.innerText = "Kirim & Masukkan ke Excel";
+        }).catch(() => {
+            alert("Gagal mengirim data.");
+            btn.disabled = false;
+        });
+    });
+</script>
+</body>
+</html>
